@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PopupLookup – Drag over any text on your Mac to search or translate it</title>
+<meta name="description" content="Free macOS menu-bar app: drag over text in images, videos, or PDFs and get Google Search or Google Translate right next to your cursor. 화면 글자를 드래그하면 바로 검색·번역.">
+<meta property="og:title" content="PopupLookup – drag over any text on your Mac to search or translate it">
+<meta property="og:description" content="Free macOS menu-bar app. On-device text recognition, results right next to your cursor.">
+<meta property="og:image" content="https://spaceshipz3xy.github.io/popuplookup/assets/icon.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.png">
+<style>
+  :root {
+    --bg: #ffffff; --bg-soft: #f5f6fb; --text: #14151a; --muted: #5d6170;
+    --line: #e4e6ef; --accent: #4f5df5; --accent2: #7b3fe4; --card: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1015; --bg-soft: #171922; --text: #eef0f6; --muted: #a3a8b8;
+      --line: #2a2d3a; --accent: #7c87ff; --accent2: #a77bff; --card: #171922; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  /* language switch */
+  html[data-lang="en"] [lang="ko"], html[data-lang="ko"] [lang="en"] { display: none !important; }
+  html[data-lang="ko"] body { word-break: keep-all; }
+
+  header.nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: saturate(180%) blur(12px); -webkit-backdrop-filter: saturate(180%) blur(12px); border-bottom: 1px solid var(--line); }
+  .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); text-decoration: none; }
+  .brand img { width: 28px; height: 28px; }
+  .nav-links { display: flex; align-items: center; gap: 20px; font-size: 15px; }
+  .nav-links a { color: var(--muted); text-decoration: none; }
+  .nav-links a:hover { color: var(--text); }
+  .lang-btn { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px;
+    padding: 4px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  @media (max-width: 640px) { .nav-links a.hide-sm { display: none; } }
+
+  .hero { text-align: center; padding: 72px 0 40px; }
+  .hero .icon { width: 96px; height: 96px; }
+  .hero h1 { font-size: clamp(32px, 5.5vw, 54px); line-height: 1.15; letter-spacing: -0.02em; margin: 20px 0 16px; }
+  .grad { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p.sub { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 680px; margin: 0 auto 32px; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 28px; border-radius: 14px; font-weight: 600;
+    font-size: 17px; text-decoration: none; transition: transform .15s ease, box-shadow .15s ease; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent2));
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .btn-ghost { color: var(--text); border: 1px solid var(--line); background: var(--card); }
+  .meta { margin-top: 14px; font-size: 14px; color: var(--muted); }
+
+  .demo { margin: 48px auto 0; max-width: 900px; }
+  .demo img { width: 100%; height: auto; display: block; border-radius: 16px; border: 1px solid var(--line);
+    box-shadow: 0 24px 60px rgba(20, 24, 60, .18); }
+  .demo .credit { font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+  section { padding: 72px 0; }
+  section.soft { background: var(--bg-soft); }
+  h2 { font-size: clamp(26px, 3.6vw, 36px); letter-spacing: -0.01em; text-align: center; margin: 0 0 12px; }
+  .lead { text-align: center; color: var(--muted); max-width: 640px; margin: 0 auto 40px; font-size: 17px; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+  .step .n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2)); margin-bottom: 12px; }
+  .step h3 { margin: 0 0 6px; font-size: 18px; }
+  .step p { margin: 0; color: var(--muted); }
+
+  .uses { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .use { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .use .e { font-size: 28px; }
+  .use h3 { margin: 8px 0 4px; font-size: 17px; }
+  .use p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; max-width: 900px; margin: 0 auto; }
+  .key { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  kbd { font-family: inherit; font-size: 15px; font-weight: 600; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--bg-soft); white-space: nowrap; }
+
+  .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 860px; margin: 0 auto; }
+  .plan { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 30px; display: flex; flex-direction: column; }
+  .plan.pro { border: 2px solid var(--accent); }
+  .plan h3 { margin: 0; font-size: 20px; }
+  .price { font-size: 40px; font-weight: 700; margin: 8px 0 2px; letter-spacing: -0.02em; }
+  .price small { font-size: 16px; color: var(--muted); font-weight: 500; }
+  .plan ul { list-style: none; padding: 0; margin: 18px 0 24px; flex: 1; }
+  .plan li { padding: 7px 0 7px 28px; position: relative; border-top: 1px solid var(--line); }
+  .plan li:first-child { border-top: 0; }
+  .plan li::before { content: "✓"; position: absolute; left: 4px; color: var(--accent); font-weight: 700; }
+  .plan .btn { justify-content: center; }
+  .note { text-align: center; color: var(--muted); font-size: 15px; margin-top: 24px; }
+
+  .privacy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .privacy > div { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .privacy h3 { margin: 6px 0 6px; font-size: 17px; }
+  .privacy p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  .faq { max-width: 760px; margin: 0 auto; }
+  details { border-bottom: 1px solid var(--line); padding: 16px 4px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 17px; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; float: right; color: var(--muted); font-weight: 400; }
+  details[open] summary::after { content: "–"; }
+  details p { color: var(--muted); margin: 10px 0 0; }
+
+  .cta { text-align: center; }
+  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
+  footer a { color: var(--muted); }
+
+  @media (max-width: 760px) {
+    .steps, .plans, .privacy { grid-template-columns: 1fr; }
+    .hero { padding-top: 48px; }
+    section { padding: 56px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/favicon.png" alt="">PopupLookup</a>
+    <nav class="nav-links">
+      <a class="hide-sm" href="#features"><span lang="en">Features</span><span lang="ko">기능</span></a>
+      <a class="hide-sm" href="#pricing"><span lang="en">Pricing</span><span lang="ko">가격</span></a>
+      <a class="hide-sm" href="#faq">FAQ</a>
+      <button class="lang-btn" id="langBtn" type="button" aria-label="Change language"><span lang="en">한국어</span><span lang="ko">English</span></button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero wrap">
+    <img class="icon" src="assets/icon.png" alt="PopupLookup app icon">
+    <h1 lang="en">Drag over any text.<br><span class="grad">Search or translate it instantly.</span></h1>
+    <h1 lang="ko">화면 글자를 드래그하면<br><span class="grad">바로 검색·번역.</span></h1>
+    <p class="sub" lang="en">Images, video subtitles, scanned PDFs, games: if you can see it on your Mac, PopupLookup reads it and shows Google Search or Google Translate right next to your cursor.</p>
+    <p class="sub" lang="ko">이미지, 영상 자막, 스캔 PDF, 게임 화면까지. Mac 화면에 보이는 글자라면 PopupLookup이 읽어서 구글 검색·번역 결과를 마우스 바로 옆에 보여 줍니다.</p>
+    <a class="btn btn-primary dl" href="https://github.com/spaceshipZ3XY/popuplookup-releases/releases/latest">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
+      <span lang="en">Download for Mac — Free</span><span lang="ko">Mac용 무료 다운로드</span>
+    </a>
+    <div class="meta">
+      <span lang="en">macOS 14 or later · Apple silicon &amp; Intel · Notarized by Apple</span>
+      <span lang="ko">macOS 14 이상 · Apple 실리콘 &amp; Intel · Apple 공증 완료</span>
+      <span class="ver"></span>
+    </div>
+    <div class="demo">
+      <img src="assets/demo.gif" width="1200" height="776" alt="Demo: dragging over text in an image shows a translation next to the mouse">
+      <div class="credit"><span lang="en">Translate (⌃⌥⇧D) → drag over text → translation appears next to your mouse.</span><span lang="ko">번역(⌃⌥⇧D) → 글자 드래그 → 마우스 옆에 번역 결과.</span> Demo image: NASA/JPL-Caltech.</div>
+    </div>
+  </div>
+
+  <section class="soft">
+    <div class="wrap">
+      <h2 lang="en">Three steps. No copy, no paste.</h2>
+      <h2 lang="ko">세 단계면 끝. 복사도 붙여넣기도 없이.</h2>
+      <p class="lead" lang="en">No switching windows, no screenshots piling up on your desktop.</p>
+      <p class="lead" lang="ko">창을 바꿀 필요도, 바탕화면에 스크린샷이 쌓일 일도 없습니다.</p>
+      <div class="steps">
+        <div class="step"><div class="n">1</div>
+          <h3 lang="en">Press a shortcut</h3><h3 lang="ko">단축키 누르기</h3>
+          <p lang="en">⌃⌥D to search, ⌃⌥⇧D to translate.</p><p lang="ko">검색은 ⌃⌥D, 번역은 ⌃⌥⇧D.</p></div>
+        <div class="step"><div class="n">2</div>
+          <h3 lang="en">Drag over text</h3><h3 lang="ko">글자 드래그</h3>
+          <p lang="en">Anywhere on screen, even text you can't select.</p><p lang="ko">화면 어디든, 선택이 안 되는 글자도.</p></div>
+        <div class="step"><div class="n">3</div>
+          <h3 lang="en">See the result</h3><h3 lang="ko">결과 확인</h3>
+          <p lang="en">A popup opens right next to your mouse.</p><p lang="ko">마우스 바로 옆에 팝업이 뜹니다.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2 lang="en">Made for text you can't select</h2>
+      <h2 lang="ko">선택이 안 되는 글자를 위해</h2>
+      <p class="lead" lang="en">Recognizes English, Korean, Japanese, Chinese, and most European languages.</p>
+      <p class="lead" lang="ko">한국어, 영어, 일본어, 중국어와 대부분의 유럽 언어를 인식합니다.</p>
+      <div class="uses">
+        <div class="use"><div class="e">🎬</div>
+          <h3 lang="en">Videos</h3><h3 lang="ko">영상</h3>
+          <p lang="en">Subtitles, lecture slides, a paused YouTube frame.</p><p lang="ko">자막, 강의 슬라이드, 멈춘 유튜브 화면.</p></div>
+        <div class="use"><div class="e">🖼</div>
+          <h3 lang="en">Images</h3><h3 lang="ko">이미지</h3>
+          <p lang="en">Infographics, memes, photos of signs and menus.</p><p lang="ko">인포그래픽, 밈, 간판·메뉴 사진.</p></div>
+        <div class="use"><div class="e">📄</div>
+          <h3 lang="en">Scanned PDFs</h3><h3 lang="ko">스캔 PDF</h3>
+          <p lang="en">Papers and documents, with paragraphs kept.</p><p lang="ko">논문과 문서를 문단 그대로 번역.</p></div>
+        <div class="use"><div class="e">🎮</div>
+          <h3 lang="en">Games &amp; apps</h3><h3 lang="ko">게임·앱</h3>
+          <p lang="en">Foreign-language games, error dialogs, apps that block copying.</p><p lang="ko">외국어 게임, 오류 창, 복사를 막아 둔 앱.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="soft">
+    <div class="wrap">
+      <h2 lang="en">Shortcuts</h2>
+      <h2 lang="ko">단축키</h2>
+      <p class="lead" lang="en">Pro lets you change any of them.</p>
+      <p class="lead" lang="ko">Pro에서는 원하는 키로 바꿀 수 있습니다.</p>
+      <div class="keys">
+        <div class="key"><kbd>⌃⌥D</kbd><span lang="en">Search on Google</span><span lang="ko">구글 검색</span></div>
+        <div class="key"><kbd>⌃⌥⇧D</kbd><span lang="en">Translate</span><span lang="ko">번역</span></div>
+        <div class="key"><kbd>⌃⌥C</kbd><span lang="en">Copy text</span><span lang="ko">글자 복사</span></div>
+        <div class="key"><kbd>⌃⌥A</kbd><span lang="en">Open popup and type</span><span lang="ko">팝업 열고 입력</span></div>
+        <div class="key"><kbd>⌃⌥S</kbd><span lang="en">Image Search (Pro)</span><span lang="ko">이미지 검색 (Pro)</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <div class="wrap">
+      <h2 lang="en">Free to use. Pro if you love it.</h2>
+      <h2 lang="ko">무료로 쓰고, 마음에 들면 Pro.</h2>
+      <p class="lead" lang="en">No subscription. No time limit on the free version.</p>
+      <p class="lead" lang="ko">구독 없음. 무료 버전도 기간 제한 없음.</p>
+      <div class="plans">
+        <div class="plan">
+          <h3 lang="en">Free</h3><h3 lang="ko">무료</h3>
+          <div class="price">$0</div>
+          <ul lang="en">
+            <li>Text Search (Google)</li><li>Translate, paragraphs kept</li><li>Copy Text</li>
+            <li>Open Popup and type</li><li>Choose the translation language</li><li>History: last 10</li>
+          </ul>
+          <ul lang="ko">
+            <li>글자 검색 (구글)</li><li>번역 (문단 유지)</li><li>글자 복사</li>
+            <li>팝업 열고 입력해서 검색</li><li>번역 언어 선택</li><li>기록: 최근 10개</li>
+          </ul>
+          <a class="btn btn-ghost dl" href="https://github.com/spaceshipZ3XY/popuplookup-releases/releases/latest"><span lang="en">Download free</span><span lang="ko">무료 다운로드</span></a>
+        </div>
+        <div class="plan pro">
+          <h3>Pro</h3>
+          <div class="price">$4.99 <small lang="en">one-time</small><small lang="ko">한 번 결제</small></div>
+          <ul lang="en">
+            <li>Everything in Free</li><li>Image Search with Google Lens</li><li>Custom shortcuts</li>
+            <li>History: 100 + saved (★) items</li><li>Remembers popup size and position</li><li>Use on up to 3 Macs, forever</li>
+          </ul>
+          <ul lang="ko">
+            <li>무료 기능 전부</li><li>이미지 검색 (구글 렌즈)</li><li>단축키 변경</li>
+            <li>기록: 100개 + 별표(★) 저장</li><li>팝업 크기·위치 기억</li><li>Mac 3대까지 평생 사용</li>
+          </ul>
+          <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_rH1yJiYrFImhn1RO1La9pA44poikdlqtb1Tm81yqpMq"><span lang="en">Buy Pro</span><span lang="ko">Pro 구매하기</span></a>
+        </div>
+      </div>
+      <p class="note" lang="en">After purchase, paste the license key from your email into Settings → Activate. Payments are handled by <a href="https://polar.sh">Polar</a>.<br>Using PopupLookup since before 1.7? You're an early supporter: Pro is unlocked for you, free.</p>
+      <p class="note" lang="ko">결제 후 이메일로 받은 라이선스 키를 설정에 붙여 넣고 활성화하세요. 결제는 <a href="https://polar.sh">Polar</a>가 처리합니다.<br>1.7 이전부터 쓰셨다면 얼리 서포터로 Pro가 자동으로 무료 적용됩니다.</p>
+    </div>
+  </section>
+
+  <section class="soft">
+    <div class="wrap">
+      <h2 lang="en">Private by design</h2>
+      <h2 lang="ko">개인정보는 Mac 안에</h2>
+      <p class="lead"><a href="privacy.html"><span lang="en">Read the privacy policy</span><span lang="ko">개인정보 처리방침 보기</span></a></p>
+      <div class="privacy">
+        <div><div class="e">🔒</div>
+          <h3 lang="en">On-device recognition</h3><h3 lang="ko">기기 안에서 인식</h3>
+          <p lang="en">Text is read by Apple's Vision framework on your Mac. Screenshots are never uploaded.*</p>
+          <p lang="ko">Apple Vision으로 Mac 안에서 글자를 읽습니다. 스크린샷은 업로드되지 않습니다.*</p></div>
+        <div><div class="e">🚫</div>
+          <h3 lang="en">No tracking</h3><h3 lang="ko">추적 없음</h3>
+          <p lang="en">No analytics, no account, no personal data collected.</p>
+          <p lang="ko">분석 도구도, 계정도 없고, 개인정보를 수집하지 않습니다.</p></div>
+        <div><div class="e">✅</div>
+          <h3 lang="en">Signed &amp; notarized</h3><h3 lang="ko">서명·공증 완료</h3>
+          <p lang="en">Checked by Apple. Updates are signed and delivered securely.</p>
+          <p lang="ko">Apple의 검사를 통과했고, 업데이트도 서명되어 안전하게 전달됩니다.</p></div>
+      </div>
+      <p class="note" lang="en">* Except Image Search (Pro), which sends the selected area to Google Lens.</p>
+      <p class="note" lang="ko">* 이미지 검색(Pro)을 쓸 때만 선택한 영역이 구글 렌즈로 전송됩니다.</p>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <h2 lang="en">FAQ</h2>
+      <h2 lang="ko">자주 묻는 질문</h2>
+      <div class="faq" lang="en">
+        <details><summary>How do I install it?</summary>
+          <p>Download the .dmg, drag PopupLookup to Applications, and open it. Allow <b>Screen Recording</b> when macOS asks (System Settings › Privacy &amp; Security › Screen Recording). Then look for the 🔍 icon in the menu bar and press ⌃⌥D.</p></details>
+        <details><summary>Is it really free?</summary>
+          <p>Yes. Search, translate, and copy are free with no time limit. Pro adds extras for people who use it every day.</p></details>
+        <details><summary>I allowed Screen Recording, but nothing happens.</summary>
+          <p>macOS applies the permission only after the app restarts. Quit PopupLookup from the menu-bar icon and open it again. If it still doesn't work, remove PopupLookup from the Screen Recording list with “–” and add it again.</p></details>
+        <details><summary>Why does it need Screen Recording permission?</summary>
+          <p>To read the text inside the area you drag. Only that area is captured, only when you press the shortcut, and it stays on your Mac.</p></details>
+        <details><summary>The shortcut doesn't work in a certain app.</summary>
+          <p>Another app may already use the same shortcut. Pro lets you change the shortcuts in Settings.</p></details>
+        <details><summary>How do I uninstall it?</summary>
+          <p>Quit it from the menu-bar icon and move PopupLookup from Applications to the Trash.</p></details>
+      </div>
+      <div class="faq" lang="ko">
+        <details><summary>어떻게 설치하나요?</summary>
+          <p>.dmg를 내려받아 PopupLookup을 응용 프로그램 폴더로 드래그한 뒤 여세요. macOS가 물으면 <b>화면 기록</b>을 허용하세요 (시스템 설정 › 개인정보 보호 및 보안 › 화면 기록). 메뉴바의 🔍 아이콘을 확인하고 ⌃⌥D를 눌러 보세요.</p></details>
+        <details><summary>정말 무료인가요?</summary>
+          <p>네. 검색·번역·복사는 기간 제한 없이 무료입니다. Pro는 매일 쓰시는 분을 위한 추가 기능입니다.</p></details>
+        <details><summary>화면 기록을 허용했는데 반응이 없어요.</summary>
+          <p>macOS는 앱을 다시 켜야 권한을 적용합니다. 메뉴바 아이콘에서 종료한 뒤 다시 열어 주세요. 그래도 안 되면 화면 기록 목록에서 PopupLookup을 '–'로 지운 뒤 다시 추가해 주세요.</p></details>
+        <details><summary>화면 기록 권한은 왜 필요한가요?</summary>
+          <p>드래그한 영역의 글자를 읽기 위해서입니다. 단축키를 누를 때 그 영역만 캡처하며, Mac 밖으로 나가지 않습니다.</p></details>
+        <details><summary>특정 앱에서 단축키가 안 먹어요.</summary>
+          <p>그 앱이 같은 단축키를 쓰고 있을 수 있습니다. Pro에서는 설정에서 단축키를 바꿀 수 있습니다.</p></details>
+        <details><summary>삭제는 어떻게 하나요?</summary>
+          <p>메뉴바 아이콘에서 종료한 뒤 응용 프로그램 폴더의 PopupLookup을 휴지통으로 옮기면 됩니다.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="soft cta">
+    <div class="wrap">
+      <h2 lang="en">Try it in 30 seconds</h2>
+      <h2 lang="ko">30초면 써 볼 수 있어요</h2>
+      <p class="lead" lang="en">Free download. No account needed.</p>
+      <p class="lead" lang="ko">무료 다운로드, 가입 필요 없음.</p>
+      <a class="btn btn-primary dl" href="https://github.com/spaceshipZ3XY/popuplookup-releases/releases/latest"><span lang="en">Download for Mac — Free</span><span lang="ko">Mac용 무료 다운로드</span></a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 PopupLookup</span>
+    <span>
+      <a href="privacy.html"><span lang="en">Privacy</span><span lang="ko">개인정보 처리방침</span></a> ·
+      <a href="https://github.com/spaceshipZ3XY/popuplookup-releases/issues"><span lang="en">Feedback &amp; bug reports</span><span lang="ko">피드백·버그 신고</span></a> ·
+      <a href="https://github.com/spaceshipZ3XY/popuplookup-releases/releases"><span lang="en">Release notes</span><span lang="ko">업데이트 내역</span></a>
+    </span>
+  </div>
+</footer>
+
+<script>
+  // Language: saved choice → browser language → English
+  (function () {
+    var root = document.documentElement;
+    var saved = null;
+    try { saved = localStorage.getItem('lang'); } catch (e) {}
+    var lang = saved || ((navigator.language || '').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en');
+    function apply(l) { root.setAttribute('data-lang', l); root.setAttribute('lang', l); }
+    apply(lang);
+    document.getElementById('langBtn').addEventListener('click', function () {
+      lang = lang === 'ko' ? 'en' : 'ko';
+      apply(lang);
+      try { localStorage.setItem('lang', lang); } catch (e) {}
+    });
+  })();
+
+  // Point download buttons straight at the latest .dmg (falls back to the Releases page)
+  fetch('https://api.github.com/repos/spaceshipZ3XY/popuplookup-releases/releases/latest')
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (!rel || !rel.assets) return;
+      var dmg = rel.assets.find(function (a) { return /\.dmg$/i.test(a.name); });
+      if (!dmg) return;
+      document.querySelectorAll('a.dl').forEach(function (a) { a.href = dmg.browser_download_url; });
+      var v = document.querySelector('.ver');
+      if (v && rel.tag_name) v.textContent = ' · ' + rel.tag_name;
+    })
+    .catch(function () {});
+</script>
+</body>
+</html>
