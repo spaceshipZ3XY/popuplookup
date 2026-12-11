@@ -352,18 +352,30 @@
     });
   })();
 
-  // Point download buttons straight at the latest .dmg (falls back to the Releases page)
-  fetch('https://api.github.com/repos/spaceshipZ3XY/popuplookup-releases/releases/latest')
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (rel) {
-      if (!rel || !rel.assets) return;
-      var dmg = rel.assets.find(function (a) { return /\.dmg$/i.test(a.name); });
-      if (!dmg) return;
-      document.querySelectorAll('a.dl').forEach(function (a) { a.href = dmg.browser_download_url; });
-      var v = document.querySelector('.ver');
-      if (v && rel.tag_name) v.textContent = ' · ' + rel.tag_name;
-    })
-    .catch(function () {});
+  // Download buttons → latest .dmg, looked up fresh at click time.
+  // (A tab left open for days, or restored by the browser, would otherwise keep an old version's link.)
+  var RELEASES = 'https://github.com/spaceshipZ3XY/popuplookup-releases/releases/latest';
+  function latest() {
+    return fetch('https://api.github.com/repos/spaceshipZ3XY/popuplookup-releases/releases/latest', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rel) {
+        var dmg = rel && rel.assets && rel.assets.find(function (a) { return /\.dmg$/i.test(a.name); });
+        return dmg ? { url: dmg.browser_download_url, tag: rel.tag_name } : null;
+      })
+      .catch(function () { return null; });
+  }
+  latest().then(function (l) {   // show the current version next to the button
+    var v = document.querySelector('.ver');
+    if (l && v && l.tag) v.textContent = ' · ' + l.tag;
+  });
+  document.querySelectorAll('a.dl').forEach(function (a) {
+    a.href = RELEASES;   // fallback: Releases page always shows the newest version
+    a.addEventListener('click', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;   // let "open in new tab" work normally
+      e.preventDefault();
+      latest().then(function (l) { window.location.href = l ? l.url : RELEASES; });
+    });
+  });
 </script>
 </body>
 </html>
